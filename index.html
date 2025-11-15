@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>For You — A Little Bouquet</title>
+<style>
+  :root{
+    --bg1:#fff6f8;
+    --bg2:#f0f6ff;
+    --card:#ffffff;
+    --accent:#ff6ea6;
+    --paper:#ffd9e6;
+    --muted:#444;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,var(--bg1),var(--bg2));-webkit-font-smoothing:antialiased}
+  .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{
+    width:min(700px,96vw);max-width:520px;background:var(--card);border-radius:18px;padding:18px;
+    box-shadow:0 18px 40px rgba(20,20,40,.08);text-align:center;position:relative;overflow:visible;
+  }
+
+  /* bouquet container */
+  .bouquet-wrap{display:flex;justify-content:center;padding-top:6px}
+  svg.bouquet{width:88%;max-width:420px;height:auto;display:block}
+
+  h1{font-size:18px;margin:12px 0 6px;color:var(--accent);font-weight:700}
+  p{font-size:14px;color:var(--muted);line-height:1.5;margin:6px 0 12px;text-align:center}
+
+  .actions{display:flex;gap:10px;justify-content:center;margin-top:6px}
+  .btn{
+    padding:10px 14px;border-radius:10px;border:0;font-weight:700;cursor:pointer;
+    color:white;background:linear-gradient(90deg,#ff88b0,#ff6b97);box-shadow:0 8px 18px rgba(0,0,0,.08);
+    font-size:14px;
+  }
+  .btn.secondary{background:linear-gradient(90deg,#7fb7ff,#66b2ff);color:#04345a}
+
+  /* toast / message overlay */
+  .overlay{
+    position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,0.28);
+    display:flex;align-items:center;justify-content:center;z-index:1200;opacity:0;pointer-events:none;
+    transition:opacity .25s ease;
+  }
+  .overlay.show{opacity:1;pointer-events:auto}
+  .message{
+    background:linear-gradient(180deg,#fff,#fff7fb);padding:18px;border-radius:14px;max-width:86%;text-align:center;
+    box-shadow:0 20px 50px rgba(20,20,40,.18);
+  }
+  .message h2{margin:0 0 8px;font-size:18px;color:#b64b7b}
+  .message p{margin:0;font-size:16px;color:#222}
+
+  /* falling flowers container */
+  .fall {
+    position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1000;overflow:hidden;
+  }
+
+  /* individual petal style (positioned and animated by JS) */
+  .petal {
+    position:absolute;pointer-events:none;width:22px;height:20px;opacity:0;
+    transform-origin:center;will-change:transform,opacity;
+    filter:drop-shadow(0 6px 14px rgba(0,0,0,.12));
+  }
+
+  /* small instructions */
+  .hint{font-size:12px;color:#888;margin-top:8px}
+
+  @media (min-width:720px){
+    h1{font-size:20px}
+    .card{padding:24px}
+  }
+</style>
+</head>
+<body>
+
+  <div class="wrap">
+    <div class="card" role="region" aria-label="Bouquet surprise">
+      <div class="bouquet-wrap" aria-hidden="true">
+        <!-- Stylized bouquet SVG resembling wrapped roses (soft textured gradients & paper wrap) -->
+        <svg class="bouquet" viewBox="0 0 420 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bouquet illustration">
+          <defs>
+            <radialGradient id="roseGrad1" cx="40%" cy="20%">
+              <stop offset="0" stop-color="#ffd3e6"/>
+              <stop offset="1" stop-color="#ff8bb0"/>
+            </radialGradient>
+            <radialGradient id="roseGrad2" cx="60%" cy="40%">
+              <stop offset="0" stop-color="#ffe0ec"/>
+              <stop offset="1" stop-color="#ff9abf"/>
+            </radialGradient>
+            <linearGradient id="paperGrad" x1="0" x2="1">
+              <stop offset="0" stop-color="#ffdce8"/>
+              <stop offset="1" stop-color="#ffd0e0"/>
+            </linearGradient>
+            <filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="14" stdDeviation="18" flood-opacity="0.12"/>
+            </filter>
+          </defs>
+
+          <!-- background subtle oval shadow -->
+          <ellipse cx="210" cy="340" rx="110" ry="26" fill="rgba(0,0,0,0.06)"/>
+
+          <!-- wrapper paper -->
+          <g transform="translate(0,0)">
+            <path d="M80 150 L210 300 L340 150 L300 110 L210 220 L120 110 Z" fill="url(#paperGrad)" stroke="#f8b9d0" stroke-width="1.2" />
+            <path d="M210 220 L300 110" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.4"/>
+          </g>
+
+          <!-- bouquet stems (subtle green) -->
+          <g transform="translate(0,0)">
+            <path d="M198 260 C198 278 208 320 206 336" stroke="#bcd8c7" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.7"/>
+            <path d="M220 256 C220 282 232 318 230 334" stroke="#c2e3cb" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.7"/>
+          </g>
+
+          <!-- Group of roses (circles + subtle petal shapes for texture) -->
+          <g transform="translate(70,40)" filter="url(#softShadow)">
+            <!-- left cluster -->
+            <g transform="translate(70,70)">
+              <circle cx="0" cy="0" r="36" fill="url(#roseGrad1)" />
+              <path d="M-6 -4 C 2 -18, 22 -16, 18 -4 C 14 8, 0 12, -6 -4 Z" fill="#ffb3cc" opacity="0.6"/>
+              <path d="M-12 8 C -2 18, 12 20, 18 8" stroke="#ff8bb0" stroke-width="2" fill="none" opacity="0.8"/>
+            </g>
+
+            <!-- center cluster -->
+            <g transform="translate(120,60)">
+              <circle cx="0" cy="0" r="44" fill="url(#roseGrad2)" />
+              <path d="M-8 -6 C 0 -24, 34 -20, 28 -2 C22 14, 2 20, -8 -6 Z" fill="#ffd4e8" opacity="0.65"/>
+              <path d="M-16 10 C 0 28, 26 28, 36 12" stroke="#ff8bb0" stroke-width="2" fill="none" opacity="0.8"/>
+            </g>
+
+            <!-- right cluster -->
+            <g transform="translate(200,80)">
+              <circle cx="0" cy="0" r="38" fill="url(#roseGrad1)" />
+              <path d="M-4 -6 C 10 -28, 30 -22, 26 -6 C22 8, 6 14, -4 -6 Z" fill="#ffccd9" opacity="0.62"/>
+              <path d="M-10 6 C 6 26, 24 26, 28 8" stroke="#ff7ea6" stroke-width="2" fill="none" opacity="0.8"/>
+            </g>
+
+            <!-- lower small buds -->
+            <g transform="translate(150,130)">
+              <circle cx="0" cy="0" r="28" fill="url(#roseGrad2)"/>
+            </g>
+            <g transform="translate(90,150)">
+              <circle cx="0" cy="0" r="24" fill="url(#roseGrad1)"/>
+            </g>
+          </g>
+
+          <!-- decorative ribbon -->
+          <g transform="translate(0,0)">
+            <path d="M170 290 C180 310 240 310 250 290 C260 270 200 268 170 290 Z" fill="#ffd0e0" stroke="#ff8bb0" opacity="0.95"/>
+            <circle cx="208" cy="285" r="8" fill="#fff" stroke="#ffd6ea" stroke-width="2"/>
+          </g>
+        </svg>
+      </div>
+
+      <h1>For you — a small bouquet</h1>
+      <p>Tap the button and watch the roses fall for you. This is for her — sweet and gentle.</p>
+
+      <div class="actions">
+        <button class="btn" id="showBtn">Open for her</button>
+        <button class="btn secondary" id="demoBtn">Quick demo</button>
+      </div>
+      <div class="hint">Mobile friendly — open the link on phone for best effect.</div>
+    </div>
+  </div>
+
+  <!-- falling petals container -->
+  <div class="fall" id="fall"></div>
+
+  <!-- message overlay -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="message" role="document">
+      <h2>Merhaba güzelim</h2>
+      <p>Bu senin için.</p>
+    </div>
+  </div>
+
+<script>
+/*
+  Behavior:
+  - "Open for her" shows the Turkish overlay message and triggers falling petals.
+  - "Quick demo" triggers petals without overlay.
+  - Petal elements are small SVG-shaped petals (pink/red) created dynamically and animated with JS.
+*/
+
+const fall = document.getElementById('fall');
+const overlay = document.getElementById('overlay');
+const showBtn = document.getElementById('showBtn');
+const demoBtn = document.getElementById('demoBtn');
+
+function createPetal(xPercent) {
+  // create a small petal element (SVG inside a div) for crispness on mobile
+  const el = document.createElement('div');
+  el.className = 'petal';
+  // randomize color & rotation
+  const colors = ['#ffb1c8','#ff88b0','#ff6b97','#ffc6d8'];
+  const color = colors[Math.floor(Math.random()*colors.length)];
+  const size = 14 + Math.random()*16; // px
+  el.style.width = size + 'px';
+  el.style.height = (size*0.85) + 'px';
+  el.style.left = xPercent + '%';
+  el.style.top = '-6%';
+  el.style.opacity = 0;
+
+  // create inner svg for a petal shape
+  const svgns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgns, 'svg');
+  svg.setAttribute('viewBox','0 0 24 20');
+  svg.setAttribute('width','100%');
+  svg.setAttribute('height','100%');
+  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+
+  const path = document.createElementNS(svgns, 'path');
+  path.setAttribute('d','M12 1 C17 1 22 6 18 14 C14 20 6 19 4 14 C2 9 7 3 12 1 Z');
+  path.setAttribute('fill', color);
+  path.setAttribute('opacity','0.98');
+  svg.appendChild(path);
+  el.appendChild(svg);
+
+  // append to fall container
+  fall.appendChild(el);
+
+  // animate using JS: random fall duration and drift
+  const duration = 2600 + Math.random()*2200; // ms
+  const startLeft = el.offsetLeft;
+  // random horizontal drift in px
+  const drift = (Math.random()-0.5) * (window.innerWidth * 0.22);
+  const rotate = (Math.random() * 720 - 360);
+  const start = performance.now();
+
+  // initial appear
+  requestAnimationFrame(() => {
+    el.style.opacity = 1;
+  });
+
+  function frame(now){
+    const t = Math.min(1,(now - start) / duration);
+    // easeOutCubic
+    const ease = 1 - Math.pow(1 - t, 3);
+    const translateY = ease * (window.innerHeight + 200);
+    const translateX = drift * ease;
+    const rot = rotate * ease;
+    el.style.transform = `translate(${translateX}px, ${translateY}px) rotate(${rot}deg)`;
+    el.style.opacity = 1 - Math.min(0.9, ease*0.95);
+    if (t < 1) requestAnimationFrame(frame);
+    else {
+      try { el.remove(); } catch(e){}
+    }
+  }
+  requestAnimationFrame(frame);
+
+  // safety remove after duration + small buffer
+  setTimeout(()=>{ try{ el.remove() }catch(e){} }, duration + 400);
+}
+
+// spawn many petals across screen
+function spawnPetals(count) {
+  for (let i=0;i<count;i++){
+    // spaced out horizontally (random %)
+    const x = 6 + Math.random()*88;
+    setTimeout(()=> createPetal(x), Math.random()*600);
+  }
+}
+
+// show overlay + petals
+function revealForHer() {
+  overlay.classList.add('show');
+  overlay.setAttribute('aria-hidden','false');
+  // spawn a burst then smaller continuous falls
+  spawnPetals(20);
+  // gentle follow-up
+  setTimeout(()=> spawnPetals(20), 700);
+  setTimeout(()=> spawnPetals(28), 1400);
+  // keep a gentle shower for a few seconds
+  let total = 0;
+  const int = setInterval(()=> {
+    spawnPetals(6);
+    total += 1;
+    if (total>8) clearInterval(int);
+  }, 600);
+  // auto-hide overlay after 6s (gentle)
+  setTimeout(()=> {
+    overlay.classList.remove('show');
+    overlay.setAttribute('aria-hidden','true');
+  }, 6000);
+}
+
+showBtn.addEventListener('click', (e) => {
+  revealForHer();
+});
+
+demoBtn.addEventListener('click',(e) => {
+  // quick demo for you (no overlay)
+  spawnPetals(30);
+  setTimeout(()=> spawnPetals(30), 700);
+});
+
+// allow tapping overlay to dismiss immediately
+overlay.addEventListener('click', ()=> {
+  overlay.classList.remove('show');
+  overlay.setAttribute('aria-hidden','true');
+});
+</script>
+</body>
+</html>
